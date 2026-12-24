@@ -1,5 +1,7 @@
 package ru.shotter.magic;
 import android.app.Activity;
+import android.speech.*;
+import java.util.*;
 import android.os.*;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -16,15 +18,28 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle b){super.onCreate(b); camera=getSystemService(CameraManager.class);
  LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER);root.setPadding(24,24,24,24);root.setBackgroundColor(0xff10182b);
  TextView title=new TextView(this);title.setText("Гарри шОТТЕРА");title.setTextSize(28);title.setTextColor(0xffe6cc91);title.setGravity(Gravity.CENTER);root.addView(title);
- TextView sub=new TextView(this);sub.setText("MAGIC FLASHLIGHT · 0.1 ALPHA");sub.setTextColor(0xffb99b60);root.addView(sub);
+ TextView sub=new TextView(this);sub.setText("MAGIC FLASHLIGHT · 0.2 VOICE");sub.setTextColor(0xffb99b60);root.addView(sub);
  art=new MagicView(this);root.addView(art,new LinearLayout.LayoutParams(-1,0,1));art.setContentDescription("Волшебная палочка");
  status=new TextView(this);status.setTextSize(22);status.setTextColor(0xffe6cc91);root.addView(status);
  toggle=new Button(this);root.addView(toggle,new LinearLayout.LayoutParams(-1,-2));toggle.setOnClickListener(v->switchTorch());
- TextView note=new TextView(this);note.setText("Альфа: ручное управление. Голосовой режим ещё не реализован.");note.setGravity(Gravity.CENTER);note.setTextColor(0xffb8beca);root.addView(note);setContentView(root);
+ Button voice=new Button(this);voice.setText("Произнести заклинание");root.addView(voice);voice.setOnClickListener(v->listen(false)); Button settings=new Button(this);settings.setText("Настроить заклинания");root.addView(settings);settings.setOnClickListener(v->configure());
+ TextView note=new TextView(this);note.setText("Нажмите кнопку и произнесите Люмос или Нокс.");note.setGravity(Gravity.CENTER);note.setTextColor(0xffb8beca);root.addView(note);setContentView(root);
  try{for(String c:camera.getCameraIdList()){CameraCharacteristics x=camera.getCameraCharacteristics(c);if(Boolean.TRUE.equals(x.get(CameraCharacteristics.FLASH_INFO_AVAILABLE)) && Integer.valueOf(CameraCharacteristics.LENS_FACING_BACK).equals(x.get(CameraCharacteristics.LENS_FACING))){id=c;break;}}if(id!=null)camera.registerTorchCallback(callback,handler);}catch(Exception e){Toast.makeText(this,"Камера недоступна",Toast.LENGTH_LONG).show();}refresh(); }
  void refresh(){status.setText(id==null?"Вспышка не найдена":!available?"Вспышка недоступна":lit?"LUMOS · Свет включён":"NOX · Свет выключен");toggle.setText(lit?"Погасить свет":"Зажечь свет");toggle.setEnabled(id!=null&&available);art.invalidate();}
- void switchTorch(){if(checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},1);return;}try{camera.setTorchMode(id,!lit);}catch(Exception e){Toast.makeText(this,"Не удалось переключить вспышку",Toast.LENGTH_SHORT).show();}}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)switchTorch();}
- @Override protected void onDestroy(){camera.unregisterTorchCallback(callback);super.onDestroy();}
+ void switchTorch(){setLight(!lit);}
+ void setLight(boolean desired){pendingLight=desired;if(checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},1);return;}try{camera.setTorchMode(id,desired);}catch(Exception e){Toast.makeText(this,"Не удалось переключить вспышку",Toast.LENGTH_SHORT).show();}}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)setLight(pendingLight);if(r==2&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)listen(training); }
+ boolean pendingLight, training; SpeechRecognizer recognizer;
+ String command(boolean on){return getPreferences(0).getString(on?"on":"off",on?"Люмос":"Нокс");}
+ String norm(String s){return s.toLowerCase(Locale.ROOT).replace('ё','е').replaceAll("[^\\p{L}\\p{N} ]","").trim().replaceAll(" +"," ");}
+ void configure(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);EditText a=new EditText(this),b=new EditText(this);a.setHint("Включение");b.setHint("Выключение");a.setText(command(true));b.setText(command(false));l.addView(a);l.addView(b);new android.app.AlertDialog.Builder(this).setTitle("Заклинания").setView(l).setPositiveButton("Сохранить",(d,w)->{String x=a.getText().toString(),y=b.getText().toString();if(norm(x).isEmpty()||norm(y).isEmpty()||norm(x).equals(norm(y))){Toast.makeText(this,"Нужны две разные команды",0).show();return;}getPreferences(0).edit().putString("on",x).putString("off",y).apply();}).setNeutralButton("Записать голосом",(d,w)->listen(true)).setNegativeButton("Отмена",null).show();}
+ void listen(boolean train){training=train;if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},2);return;}stopVoice();try{recognizer=SpeechRecognizer.isOnDeviceRecognitionAvailable(this)?SpeechRecognizer.createOnDeviceSpeechRecognizer(this):SpeechRecognizer.createSpeechRecognizer(this);recognizer.setRecognitionListener(new RecognitionListener(){
+ public void onReadyForSpeech(Bundle b){status.setText("Слушаю…");} public void onBeginningOfSpeech(){} public void onRmsChanged(float v){} public void onBufferReceived(byte[] b){} public void onEndOfSpeech(){} public void onPartialResults(Bundle b){} public void onEvent(int e,Bundle b){}
+ public void onError(int e){refresh();Toast.makeText(MainActivity.this,"Речь не распознана: "+e,0).show();}
+ public void onResults(Bundle b){refresh();ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);if(a==null||a.isEmpty())return;String heard=a.get(0);if(train){new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Распознано: "+heard).setItems(new String[]{"Команда включения","Команда выключения"},(d,i)->{if(norm(heard).isEmpty()||norm(heard).equals(norm(command(i!=0))))return;getPreferences(0).edit().putString(i==0?"on":"off",heard).apply();}).show();return;}if(norm(heard).equals(norm(command(true))))setLight(true);else if(norm(heard).equals(norm(command(false))))setLight(false);else Toast.makeText(MainActivity.this,"Неизвестное заклинание: "+heard,0).show();}
+ });Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ru-RU");i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);recognizer.startListening(i);}catch(Exception e){refresh();Toast.makeText(this,"Распознавание недоступно",1).show();}}
+ void stopVoice(){if(recognizer!=null){recognizer.destroy();recognizer=null;}}
+ @Override protected void onStop(){stopVoice();super.onStop();}
+ @Override protected void onDestroy(){stopVoice();camera.unregisterTorchCallback(callback);super.onDestroy();}
  class MagicView extends View { Paint p=new Paint(3);MagicView(Context c){super(c);} @Override protected void onDraw(Canvas c){super.onDraw(c);float s=Math.min(getWidth(),getHeight())/320f;c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(s,s);if(lit){p.setShader(new RadialGradient(0,0,150,new int[]{0xffffe6a0,0x00e6cc91},null,Shader.TileMode.CLAMP));c.drawCircle(0,0,150,p);p.setShader(null);}p.setColor(0xffb99b60);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);for(int r:new int[]{125,115,91})c.drawCircle(0,0,r,p);for(int i=0;i<24;i++){c.save();c.rotate(i*15);c.drawLine(-4,-109,4,-101,p);c.drawLine(4,-109,-4,-101,p);c.restore();}p.setStyle(Paint.Style.FILL);c.rotate(36);p.setColor(0xffad8650);Path wand=new Path();wand.moveTo(0,-90);wand.lineTo(9,100);wand.lineTo(-9,100);wand.close();c.drawPath(wand,p);if(lit){p.setColor(0xfffff5cc);c.drawCircle(0,-90,10,p);}c.restore();}}
 }
