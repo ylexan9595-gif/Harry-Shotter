@@ -1,4 +1,4 @@
 plugins { id 'com.android.application' }
 android { namespace 'ru.shotter.magic'; compileSdk 35
- defaultConfig { applicationId 'ru.shotter.magic'; minSdk 33; targetSdk 35; versionCode 2; versionName '0.2-voice' }
+ defaultConfig { applicationId 'ru.shotter.magic'; minSdk 33; targetSdk 35; versionCode 3; versionName '0.2.1-voice-fix' }
 }
