@@ -21,9 +21,9 @@ jobs:
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - run: gradle --no-daemon assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Harry-Shotter-0.2-Voice.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Harry-Shotter-0.2.1-Voice-Fix.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Harry-Shotter-0.2-Voice
-          path: Harry-Shotter-0.2-Voice.apk
+          name: Harry-Shotter-0.2.1-Voice-Fix
+          path: Harry-Shotter-0.2.1-Voice-Fix.apk
           if-no-files-found: error
