@@ -28,9 +28,9 @@ jobs:
           mv /tmp/vosk/vosk-model-small-ru-0.22 app/src/main/assets/model-ru
           echo ru-small-022 > app/src/main/assets/model-ru/uuid
       - run: gradle --no-daemon assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Harry-Shotter-1.1.1-Voice-Fix.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Harry-Shotter-1.1.2-Safe-Voice.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Harry-Shotter-1.1.1-Voice-Fix
-          path: Harry-Shotter-1.1.1-Voice-Fix.apk
+          name: Harry-Shotter-1.1.2-Safe-Voice
+          path: Harry-Shotter-1.1.2-Safe-Voice.apk
           if-no-files-found: error
