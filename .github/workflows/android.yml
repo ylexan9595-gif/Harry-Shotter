@@ -20,17 +20,10 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
-      - name: Bundle Russian offline model
-        run: |
-          curl --fail --location --retry 3 https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip -o /tmp/model.zip
-          unzip -q /tmp/model.zip -d /tmp/vosk
-          mkdir -p app/src/main/assets
-          mv /tmp/vosk/vosk-model-small-ru-0.22 app/src/main/assets/model-ru
-          echo ru-small-022 > app/src/main/assets/model-ru/uuid
       - run: gradle --no-daemon assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Harry-Shotter-0.2.2-Offline.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Harry-Shotter-1.0-Beta.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Harry-Shotter-0.2.2-Offline
-          path: Harry-Shotter-0.2.2-Offline.apk
+          name: Harry-Shotter-1.0-Beta
+          path: Harry-Shotter-1.0-Beta.apk
           if-no-files-found: error
